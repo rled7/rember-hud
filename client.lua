@@ -27,6 +27,13 @@ exports('SetHudVisible', SetHudVisible)
 
 -- Push the component config to the UI (build step). --------------------------
 local function sendConfig()
+  -- Load this player's saved gauge layout, if any (set via /hudedit).
+  local layout = {}
+  local raw = GetResourceKvpString('rember-hud:layout')
+  if raw then
+    local ok, decoded = pcall(json.decode, raw)
+    if ok and type(decoded) == 'table' then layout = decoded end
+  end
   SendNUIMessage({
     action = 'config',
     components = Config.Components,
@@ -34,6 +41,7 @@ local function sendConfig()
     speedUnit = Config.SpeedUnit,
     theme = Config.Theme,
     scale = Config.Scale,
+    layout = layout,
   })
 end
 
@@ -94,3 +102,36 @@ end)
 RegisterCommand('hud', function()
   SetHudVisible(not visible)
 end, false)
+
+-- Layout editor: drag gauges anywhere, saved per-player. ---------------------
+local editing = false
+
+RegisterCommand('hudedit', function()
+  editing = not editing
+  SetNuiFocus(editing, editing)   -- give the cursor so gauges can be dragged
+  SendNUIMessage({ action = 'edit', on = editing })
+end, false)
+
+RegisterCommand('hudreset', function()
+  SendNUIMessage({ action = 'resetLayout' })
+end, false)
+
+-- NUI closed edit mode itself (Esc) — release focus.
+RegisterNUICallback('editClosed', function(_, cb)
+  editing = false
+  SetNuiFocus(false, false)
+  cb('ok')
+end)
+
+-- Persist the dragged layout to per-client storage.
+RegisterNUICallback('saveLayout', function(data, cb)
+  if data and data.layout then
+    SetResourceKvp('rember-hud:layout', json.encode(data.layout))
+  end
+  cb('ok')
+end)
+
+RegisterNUICallback('resetLayout', function(_, cb)
+  DeleteResourceKvp('rember-hud:layout')
+  cb('ok')
+end)

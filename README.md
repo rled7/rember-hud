@@ -43,11 +43,26 @@ Opened directly, it enters **DEV mode**: it enables *every* style and animates
 simulated values, so the preview doubles as the design catalog / Tebex demo. A
 toolbar lets you toggle a vehicle (speedometer), take damage, and reset.
 
+## Move gauges anywhere (in-game layout editor)
+
+Players don't all want the HUD in the same corner — so they don't have to be.
+
+- Run **`/hudedit`** → every gauge gets a drag handle. Drag each one anywhere on
+  screen (clear a corner for something else, spread them out, stack them —
+  whatever). Run `/hudedit` again (or press **Esc**) to save.
+- The layout is **saved per-player** (via `SetResourceKvp`), so it survives
+  reconnects. **`/hudreset`** restores the defaults.
+- Try it in the browser preview too: the **Edit layout** / **Reset layout**
+  buttons in the DEV toolbar do the same thing (persisted to `localStorage`).
+
+![The drag-to-place layout editor](docs/editor.png)
+
 ## Install (FiveM)
 
 1. Drop the folder into `resources/` (e.g. `resources/[hud]/rember-hud`).
 2. `ensure rember-hud` in `server.cfg`.
-3. `/hud` toggles it on screen.
+3. Commands: **`/hud`** show/hide · **`/hudedit`** move gauges · **`/hudreset`**
+   restore default layout.
 
 ## Feed it data from any resource
 

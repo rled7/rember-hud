@@ -16,19 +16,26 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
   font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; }
 .hidden { display: none !important; }
 
-.hud {
-  position: fixed; display: flex; gap: 14px; align-items: flex-end;
-  padding: 22px; transition: opacity 0.25s ease; transform: scale(var(--scale));
+/* Full-screen overlay; each gauge is absolutely positioned so it can live
+   anywhere on screen and be dragged in edit mode. */
+.hud { position: fixed; inset: 0; pointer-events: none; transition: opacity 0.25s ease; }
+.hud.hud-hidden { opacity: 0; }
+.hud.editing { pointer-events: auto; background: rgba(0, 0, 0, 0.18); }
+
+.comp {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(var(--scale));  /* left/top = gauge center */
+  filter: drop-shadow(var(--shadow));
 }
-.hud.hud-hidden { opacity: 0; pointer-events: none; }
-
-.pos-bottom-left  { left: 0; bottom: 0; transform-origin: bottom left; }
-.pos-bottom-right { right: 0; bottom: 0; flex-direction: row-reverse; transform-origin: bottom right; }
-.pos-top-left     { left: 0; top: 0; align-items: flex-start; transform-origin: top left; }
-.pos-top-right    { right: 0; top: 0; align-items: flex-start; flex-direction: row-reverse; transform-origin: top right; }
-
-.comp { filter: drop-shadow(var(--shadow)); }
 .comp.comp-hidden { display: none; }
+.hud.editing .comp { cursor: move; outline: 1px dashed var(--accent); outline-offset: 6px; border-radius: 12px; }
+
+.edit-hint {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 60;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--accent);
+  padding: 9px 16px; border-radius: 10px; font-size: 13px;
+}
+.edit-hint b { color: var(--accent); }
 
 /* ---- radial + segment share the ring frame ---- */
 .comp-radial, .comp-segment { width: 58px; height: 58px; position: relative; }

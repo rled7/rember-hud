@@ -7,10 +7,16 @@
 </head>
 <body>
   <!-- Components are injected here from the config the Lua side sends. -->
-  <div id="hud" class="hud pos-bottom-left"></div>
+  <div id="hud" class="hud"></div>
+
+  <div id="edit-hint" class="edit-hint hidden">
+    Layout edit — drag the gauges anywhere. Press <b>Esc</b> or run <b>/hudedit</b> again to save.
+  </div>
 
   <div id="devbar" class="devbar hidden">
     <span>DEV</span>
+    <button data-act="edit">Edit layout</button>
+    <button data-act="resetlayout">Reset layout</button>
     <button data-act="vehicle">Toggle vehicle</button>
     <button data-act="damage">Take damage</button>
     <button data-act="reset">Reset</button>
