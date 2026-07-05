@@ -7,6 +7,9 @@ Config = {}
 -- metric's `style` to instantly restyle it, retheme with one accent color.
 -- =============================================================================
 
+Config.Game      = 'gta5'          -- 'gta5' (FiveM) | 'rdr3' (RedM). Selects which
+                                   -- native stats are read. RDR2 has no armor and
+                                   -- reads health/stamina as "cores" (see client.lua).
 Config.Position  = 'bottom-left'   -- bottom-left | bottom-right | top-left | top-right
 Config.Scale     = 1.0             -- overall HUD size multiplier
 Config.SpeedUnit  = 'mph'          -- mph | kmh

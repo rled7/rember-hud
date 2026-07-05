@@ -80,6 +80,28 @@ and an Edit-layout / Reset-layout toolbar.
 2. `ensure rember-hud` in `server.cfg`.
 3. Commands: **`/hud`** · **`/hudedit`** · **`/hudreset`**.
 
+## FiveM & RedM
+
+The manifest declares `games { 'gta5', 'rdr3' }`, so the same package loads on
+both platforms; the UI is identical (shared CEF). The **only** thing that differs
+is which native stats are read — set it with one line:
+
+```lua
+Config.Game = 'gta5'   -- FiveM (default)
+Config.Game = 'rdr3'   -- RedM
+```
+
+- **FiveM (`gta5`)** — reads health, armor, sprint stamina, voice, oxygen, and
+  vehicle speed. Verified.
+- **RedM (`rdr3`)** — RDR2 has **no armor**, and health/stamina are **attribute
+  cores**; you ride a **mount** rather than sit in a car. The RedM branch reads
+  the health/stamina cores and mount/wagon speed (armor and oxygen simply have no
+  data, so those gauges hide). Every RedM native call is guarded with `pcall`, so
+  a mismatch degrades to `0` instead of erroring.
+  > ⚠️ **The RedM native mappings are best-effort and not yet verified on a live
+  > RedM server** — core native hashes/ranges can vary by build. Test and adjust
+  > `nativeValuesRdr3()` in `client.lua` before shipping to RedM buyers.
+
 ## Feed it data from any resource
 
 ```lua

@@ -1,5 +1,7 @@
 fx_version 'cerulean'
-game 'gta5'   -- RedM: set to 'rdr3'; the html/ UI is unchanged (only native reads differ).
+games { 'gta5', 'rdr3' }   -- runs on BOTH FiveM and RedM. Set Config.Game to
+                           -- 'rdr3' for RedM so the correct native stats are read
+                           -- (RDR2 uses attribute cores + mounts; no armor).
 
 author 'Rember'
 description 'Rember HUD — a component-based, data-driven standalone HUD'

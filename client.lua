@@ -49,8 +49,12 @@ local function clamp(v, lo, hi)
   if v < lo then return lo elseif v > hi then return hi else return v end
 end
 
--- Native reads --------------------------------------------------------------
-local function nativeValues()
+local function mpsToUnit(mps)
+  return Config.SpeedUnit == 'kmh' and (mps * 3.6) or (mps * 2.236936)
+end
+
+-- Native reads — FiveM (GTA V) ----------------------------------------------
+local function nativeValuesGta()
   local ped = PlayerPedId()
   local player = PlayerId()
 
@@ -59,13 +63,8 @@ local function nativeValues()
 
   local inVehicle = IsPedInAnyVehicle(ped, false)
   local speed = 0.0
-  if inVehicle then
-    local veh = GetVehiclePedIsIn(ped, false)
-    local mps = GetEntitySpeed(veh)
-    speed = Config.SpeedUnit == 'kmh' and (mps * 3.6) or (mps * 2.236936)
-  end
+  if inVehicle then speed = GetEntitySpeed(GetVehiclePedIsIn(ped, false)) end
 
-  -- Oxygen only matters underwater; full otherwise. (Sample gauge, off by default.)
   local oxygen = 100.0
   if IsPedSwimmingUnderWater(ped) then
     oxygen = clamp(GetPlayerUnderwaterTimeRemaining(player) * 10.0, 0, 100)
@@ -77,10 +76,51 @@ local function nativeValues()
     stamina = clamp(GetPlayerSprintStaminaRemaining(player) + 0.0, 0, 100),
     voice   = NetworkIsPlayerTalking(player) and 100.0 or 0.0,
     oxygen  = oxygen,
-    speed   = math.floor(speed + 0.5),
+    speed   = math.floor(mpsToUnit(speed) + 0.5),
     inVehicle = inVehicle,
   }
 end
+
+-- Native reads — RedM (RDR3) ------------------------------------------------
+-- RDR2 has no armor; health and stamina are "attribute cores" (0-100); you ride
+-- a mount rather than sit in a car. These use the documented core native and are
+-- fully guarded with pcall so a native mismatch degrades to 0 instead of erroring.
+-- ⚠️ VERIFY ON A LIVE REDM SERVER — core native ranges/hashes can vary by build.
+local function coreValue(ped, idx)
+  local ok, v = pcall(GetAttributeCoreValue, ped, idx)             -- named native, if present
+  if ok and type(v) == 'number' then return clamp(v + 0.0, 0, 100) end
+  ok, v = pcall(function() return Citizen.InvokeNative(0x36731AC041289BB1, ped, idx) end)
+  return (ok and type(v) == 'number') and clamp(v + 0.0, 0, 100) or 0.0
+end
+
+local function nativeValuesRdr3()
+  local ped = PlayerPedId()
+  local player = PlayerId()
+
+  local speed, inVehicle = 0.0, false
+  if IsPedInAnyVehicle(ped, false) then                           -- wagons / boats / trains
+    inVehicle = true
+    speed = GetEntitySpeed(GetVehiclePedIsIn(ped, false))
+  else
+    local ok, mount = pcall(function()
+      if Citizen.InvokeNative(0x460BC76A0E10A110, ped) then       -- IS_PED_ON_MOUNT
+        return Citizen.InvokeNative(0xE7B6E5B7, ped)              -- GET_MOUNT
+      end
+    end)
+    if ok and mount and mount ~= 0 then inVehicle = true; speed = GetEntitySpeed(mount) end
+  end
+
+  return {
+    health  = coreValue(ped, 0),   -- health core
+    stamina = coreValue(ped, 1),   -- stamina core
+    voice   = NetworkIsPlayerTalking(player) and 100.0 or 0.0,
+    speed   = math.floor(mpsToUnit(speed) + 0.5),
+    inVehicle = inVehicle,
+    -- no armor / oxygen in RDR2 (their gauges simply have no data → hidden)
+  }
+end
+
+local nativeValues = (Config.Game == 'rdr3') and nativeValuesRdr3 or nativeValuesGta
 
 CreateThread(function()
   Wait(250)          -- let the UI load before first config
