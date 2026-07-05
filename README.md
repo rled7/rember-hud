@@ -1,59 +1,76 @@
 # Rember HUD
 
 A **white-label, component-based HUD framework** for FiveM (and RedM). Every
-metric is just a data value; every gauge is a swappable component. Reskin,
-rearrange, and restyle the entire HUD from one settings file — the design
-flexibility *is* the product.
+metric is just a data value; every gauge is a swappable component; every gauge
+can be dragged anywhere on screen. Reskin, restyle, and rearrange the entire HUD
+without touching UI code — the design flexibility *is* the product.
+
+- **Repo:** `https://github.com/rled7/rember-hud`
+- **One-liner:** data-driven NUI with six gauge styles, a toggle-per-component
+  config, a per-player drag-to-place layout editor, and a thin Lua bridge. No
+  build step, no runtime dependencies.
+
+![The component library — all six gauge styles](docs/catalog.png)
+
+## Table of contents
+
+1. [The idea](#the-idea-sell-the-framework-ship-the-designs)
+2. [Features](#features)
+3. [Preview it](#preview-it-no-server-needed)
+4. [Move gauges anywhere](#move-gauges-anywhere-in-game-layout-editor)
+5. [Install](#install-fivem)
+6. [Feed it data](#feed-it-data-from-any-resource)
+7. [The component library](#the-component-library)
+8. [Architecture](#architecture)
+9. [Engineering decisions & trade-offs](#engineering-decisions--trade-offs)
+10. [Problems we hit & notable solutions](#problems-we-hit--notable-solutions)
+11. [What's tested vs. not](#whats-tested-vs-not)
+12. [License](#license)
 
 > **Standalone.** No framework dependency — runs on QBCore, ESX, qbox, and
-> custom servers. Native stats (health, armor, stamina, voice, speed) are read
-> automatically; anything else (hunger, thirst, stress, …) is a value any
-> resource can feed in.
-
-![The component library — all six gauge styles at once](docs/catalog.png)
+> custom servers. Native stats (health/armor/stamina/voice/speed) are read
+> automatically; anything else (hunger/thirst/stress/…) is a value any resource
+> can feed in.
 
 ## The idea: sell the framework, ship the designs
 
 Buyers don't want *a* HUD — they want *their* HUD. So this ships as a kit:
 
-- **Six gauge styles** in the box: `radial`, `segment` (segmented ring), `bar`,
-  `vbar` (vertical), `pill`, and `text`. Any metric can use any style.
-- **Everything is a toggle.** Each component has `enabled = true/false` and a
-  `style`. A clean demo set ships enabled; extra sample gauges ship
-  present-but-`enabled = false`, so switching a look on is a one-word change.
-- **White-label theming.** Accent color, position, scale, and panel opacity live
-  in one `Config.Theme` block — rebrand it in seconds.
+- **Six gauge styles** in the box: `radial`, `segment`, `bar`, `vbar`, `pill`,
+  `text`. Any metric can use any style.
+- **Everything is a toggle.** Each component has `enabled` and a `style`. A demo
+  set ships enabled; extra sample gauges ship present-but-`enabled = false`.
+- **White-label theming.** Accent, position, scale, and panel opacity live in one
+  `Config.Theme` block.
+- **Movable gauges.** Players drag each gauge wherever they want; the layout is
+  saved per-player.
 
-Restyling a metric is a single edit:
+## Features
 
-```lua
-{ enabled = true, key = 'hunger', style = 'segment', ... }  -- → change 'segment'
-{ enabled = true, key = 'hunger', style = 'vbar',    ... }  -- to 'vbar', done.
-```
+- Data-driven components (below), each binding a `key` to a display `style`.
+- Native stats read automatically; custom stats fed by any resource.
+- In-game **drag-to-place** layout editor with per-player persistence.
+- `/hud` show-hide, `/hudedit` move gauges, `/hudreset` restore defaults.
+- Browser **DEV mode** that enables every style and animates values — a live
+  design catalog / Tebex demo.
 
-## Preview it right now (no server needed)
-
-The UI runs in a browser exactly as it does in-game (both are CEF/Chromium):
+## Preview it (no server needed)
 
 ```bash
 cd html && python3 -m http.server 8066
 ```
 
-Opened directly, it enters **DEV mode**: it enables *every* style and animates
-simulated values, so the preview doubles as the design catalog / Tebex demo. A
-toolbar lets you toggle a vehicle (speedometer), take damage, and reset.
+Opened directly, it enters **DEV mode**: every style enabled, values animated,
+and an Edit-layout / Reset-layout toolbar.
 
 ## Move gauges anywhere (in-game layout editor)
 
-Players don't all want the HUD in the same corner — so they don't have to be.
-
-- Run **`/hudedit`** → every gauge gets a drag handle. Drag each one anywhere on
-  screen (clear a corner for something else, spread them out, stack them —
-  whatever). Run `/hudedit` again (or press **Esc**) to save.
-- The layout is **saved per-player** (via `SetResourceKvp`), so it survives
-  reconnects. **`/hudreset`** restores the defaults.
-- Try it in the browser preview too: the **Edit layout** / **Reset layout**
-  buttons in the DEV toolbar do the same thing (persisted to `localStorage`).
+- Run **`/hudedit`** → every gauge gets a drag handle. Drag each anywhere (clear
+  a corner for something else, spread them out, stack them). Run `/hudedit` again
+  or press **Esc** to save.
+- Layout is **saved per-player** via `SetResourceKvp`, surviving reconnects.
+  **`/hudreset`** restores defaults.
+- Works in the browser preview too (persisted to `localStorage`).
 
 ![The drag-to-place layout editor](docs/editor.png)
 
@@ -61,22 +78,18 @@ Players don't all want the HUD in the same corner — so they don't have to be.
 
 1. Drop the folder into `resources/` (e.g. `resources/[hud]/rember-hud`).
 2. `ensure rember-hud` in `server.cfg`.
-3. Commands: **`/hud`** show/hide · **`/hudedit`** move gauges · **`/hudreset`**
-   restore default layout.
+3. Commands: **`/hud`** · **`/hudedit`** · **`/hudreset`**.
 
 ## Feed it data from any resource
-
-Native stats are automatic. For custom stats, push values from anywhere — a
-framework, a status script, your own resource:
 
 ```lua
 exports['rember-hud']:SetValue('hunger', 82.5)
 exports['rember-hud']:SetValues({ hunger = 82.5, thirst = 60, stress = 15 })
-exports['rember-hud']:SetHudVisible(false)   -- hide/show
+exports['rember-hud']:SetHudVisible(false)
 ```
 
-The component's `key` is just the value name — define a component for `stress`,
-push a `stress` value, and it renders. No wiring beyond that.
+A component's `key` is just the value name — declare a component for `stress`,
+push a `stress` value, and it renders.
 
 ## The component library
 
@@ -85,32 +98,104 @@ push a `stress` value, and it renders. No wiring beyond that.
 | `radial` | round ring gauge | health, armor, core stats |
 | `segment` | segmented ring (ticks light up) | hunger, thirst — a distinct RP look |
 | `bar` | horizontal bar + number | stamina, any 0–100 value |
-| `vbar` | vertical bar | compact clusters (stress, stamina) |
-| `pill` | icon + number pill | voice, on/off-ish indicators |
+| `vbar` | vertical bar | compact clusters |
+| `pill` | icon + number pill | voice, on/off indicators |
 | `text` | big number + unit | speedometer |
 
 Per-component flags: `hideAtZero`, `hideAtFull`, `vehicleOnly`, and `segments`
 (tick count for `segment`).
 
-## How it works (NUI ↔ Lua bridge)
+## Architecture
 
-- `client.lua` sends `{action='config', components, theme, scale}` once to build
-  the HUD, then streams `{action='update', values}` every `Config.UpdateMs`.
-- `html/script.js` builds one DOM component per **enabled** config entry and
-  updates only the values each tick. The `key → style` mapping is the whole API.
-- The `html/` UI is game-agnostic, so it ports to **RedM** unchanged — only the
-  manifest (`game 'rdr3'`) and native reads differ.
+```
+ config.lua  → white-label settings: theme, position, scale, component list
+ client.lua  → reads native stats, merges custom values, streams to NUI;
+               exports SetValue/SetValues/SetHudVisible; /hudedit + KVP layout
+ html/
+   index.html → HUD overlay + edit hint
+   script.js  → builds one component per enabled config entry; updates values;
+                drag-to-place editor + layout save/load
+   style.css  → the six gauge styles + edit-mode styling
+```
 
-## Design notes
+- `client.lua` sends `{action='config', components, theme, scale, layout}` once,
+  then `{action='update', values}` every `Config.UpdateMs`.
+- `html/script.js` builds a DOM component per **enabled** entry and updates only
+  the values each tick. The `key → style` mapping is the whole API.
+- The `html/` UI is game-agnostic → ports to **RedM** unchanged (manifest
+  `game 'rdr3'` + native reads differ).
 
-- **Data-driven, not hard-coded.** The UI knows nothing about "health" — it
-  renders whatever components the config declares against whatever values arrive.
-  That's what makes it white-labelable and lets any script feed it.
-- **Shared ring geometry.** `radial` and `segment` use the same angle math
-  (degrees clockwise from 12 o'clock) so gauges stay visually consistent.
-- **Verified in-browser via the DevTools Protocol:** all six styles build for a
-  given config, segmented rings light the correct number of ticks, values update
-  live, and there are no console errors.
+## Engineering decisions & trade-offs
+
+### 1. Data-driven components (the UI knows nothing about "health")
+
+**Choice:** the renderer takes a list of components (each a `key` + `style`) and
+a stream of named values. It has no built-in concept of any specific stat.
+
+This is what makes the HUD white-labelable and lets *any* script feed it. **What
+we rejected:** hard-coding health/armor/hunger gauges into the UI — simpler for
+exactly those stats, but every customization becomes a core-code edit and no
+outside script can add a metric.
+
+### 2. Six styles as a swappable library
+
+**Choice:** ship a library of gauge styles and let a single config field pick per
+metric. Restyling hunger from a segmented ring to a vertical bar is a one-word
+change. The breadth of styles is the selling point, so it's the core investment.
+
+### 3. Absolute per-gauge positioning + a drag editor
+
+**Choice:** each gauge is absolutely positioned and individually draggable in an
+edit mode; layout persists per-player.
+
+**Rejected:** a single fixed HUD anchor (or a flex row) with one position setting.
+That's less code, but players want their HUD *their* way — moved out of the way,
+spread out, or clustered. Per-gauge free positioning is the feature that turns a
+look into a product. Trade-off: slightly more layout/persistence code, and gauges
+no longer auto-flow (a default row is provided as the starting point).
+
+### 4. Layout persistence via KVP (not a database)
+
+**Choice:** `SetResourceKvp` stores each player's layout locally. Zero setup, no
+DB, per-client — exactly right for a UI preference. (Layout is cosmetic, so
+client-local storage is appropriate here.)
+
+### 5. Shared ring geometry for `radial` and `segment`
+
+**Choice:** both ring styles use the same angle convention (degrees clockwise
+from 12 o'clock) and the same arc math, so gauges stay visually consistent and a
+change to one can't silently desync the other.
+
+### 6. Standalone + exports; emoji icons
+
+Native stats auto-read; custom stats via exports; no framework dependency (widest
+market). Icons are emoji — zero-asset and instantly themeable, at the cost of
+minor per-system rendering differences (a buyer can swap in images).
+
+## Problems we hit & notable solutions
+
+- **Caught during the build: an inverted armor flag.** The armor gauge was first
+  configured with `hideAtFull` (which would hide armor when it's at 100 — the
+  opposite of useful). It was corrected to `hideAtZero` (hide when you have no
+  armor). Cheap to fix, but a good example of why the flags are explicit and
+  per-component.
+- **Edit mode overrides hide rules.** While editing, all components show (even
+  ones normally hidden by `hideAtZero`/`vehicleOnly`) so you can position them;
+  the rules re-apply on save. Otherwise you couldn't place a gauge that happens
+  to be hidden at that moment.
+- **Verified via the DevTools Protocol:** all six styles build for a given
+  config, segmented rings light the correct number of ticks, values update live,
+  and — for the editor — a gauge dragged from its default position updates live
+  and persists on exit. No console errors.
+
+## What's tested vs. not
+
+- **Verified in a real browser (CDP):** all six gauge styles render; segment tick
+  counts are correct; values update; drag-to-place moves a gauge and persists it.
+- **Not yet exercised in-game:** the native stat reads (health/armor/**stamina**/
+  voice/**oxygen**/speed) and `SetResourceKvp` persistence. The native values are
+  standard, but stamina/oxygen scaling can vary by server/build and may want a
+  tweak in `client.lua` — flagged honestly.
 
 ## License
 
